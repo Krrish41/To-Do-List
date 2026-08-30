@@ -186,7 +186,6 @@ export default {
         'popover': '400',
         'tooltip': '500',
         'toast': '600',
-        'dropdown': '100',
       },
     },
   },

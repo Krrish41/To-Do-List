@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { Search, Plus, Calendar, Folder, Check, Flag, Bell, Copy, Trash2, Settings, X } from 'lucide-react';
+import { Search, Plus, Folder, Check, Flag, Bell, Trash2 } from 'lucide-react';
 import { useTodoStore } from '../../store/store';
-import type { Task } from '../../store/store';
 
 interface Command {
   id: string;
@@ -13,7 +12,7 @@ interface Command {
 }
 
 export function CommandPalette() {
-  const { tasks, addTask, toggleTask, deleteTask, setFilter } = useTodoStore();
+  const { addTask, setFilter, clearCompleted } = useTodoStore();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -23,7 +22,7 @@ export function CommandPalette() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        setOpen(prev => !prev);
+        setOpen((prev) => !prev);
       }
       if (e.key === 'Escape') {
         setOpen(false);
@@ -46,66 +45,97 @@ export function CommandPalette() {
     }
   }, [open]);
 
-  const commands: Command[] = [
-    {
-      id: 'new-task',
-      title: 'New Task',
-      icon: <Plus className="w-4 h-4" />,
-      shortcut: '⌘N',
-      action: () => {
-        const title = window.prompt('Enter task title:');
-        if (title?.trim()) {
-          addTask({ title: title.trim() });
-        }
-        setOpen(false);
-        setQuery('');
+  const commands: Command[] = useMemo(
+    () => [
+      {
+        id: 'new-task',
+        title: 'New Task',
+        icon: <Plus className="w-4 h-4" />,
+        shortcut: '⌘N',
+        action: () => {
+          const title = window.prompt('Enter task title:');
+          if (title?.trim()) {
+            addTask({ title: title.trim() });
+          }
+          setOpen(false);
+          setQuery('');
+        },
+        section: 'Actions',
       },
-      section: 'Actions',
-    },
-    {
-      id: 'all-tasks',
-      title: 'All Tasks',
-      icon: <Folder className="w-4 h-4" />,
-      shortcut: '⌘A',
-      action: () => { setFilter('all'); setOpen(false); },
-      section: 'Views',
-    },
-    {
-      id: 'active',
-      title: 'Active Tasks',
-      icon: <Check className="w-4 h-4" />,
-      action: () => { setFilter('active'); setOpen(false); },
-      section: 'Views',
-    },
-    {
-      id: 'completed',
-      title: 'Completed',
-      icon: <Check className="w-4 h-4" />,
-      action: () => { setFilter('completed'); setOpen(false); },
-      section: 'Views',
-    },
-    {
-      id: 'high-priority',
-      title: 'High Priority',
-      icon: <Flag className="w-4 h-4" />,
-      shortcut: '⌘H',
-      action: () => { setFilter('high-priority'); setOpen(false); },
-      section: 'Views',
-    },
-    {
-      id: 'overdue',
-      title: 'Overdue',
-      icon: <Bell className="w-4 h-4" />,
-      action: () => { setFilter('overdue'); setOpen(false); },
-      section: 'Views',
-    },
-  ];
+      {
+        id: 'all-tasks',
+        title: 'All Tasks',
+        icon: <Folder className="w-4 h-4" />,
+        shortcut: '⌘1',
+        action: () => {
+          setFilter('all');
+          setOpen(false);
+        },
+        section: 'Views',
+      },
+      {
+        id: 'active',
+        title: 'Active Tasks',
+        icon: <Check className="w-4 h-4" />,
+        shortcut: '⌘2',
+        action: () => {
+          setFilter('active');
+          setOpen(false);
+        },
+        section: 'Views',
+      },
+      {
+        id: 'completed',
+        title: 'Completed',
+        icon: <Check className="w-4 h-4" />,
+        shortcut: '⌘3',
+        action: () => {
+          setFilter('completed');
+          setOpen(false);
+        },
+        section: 'Views',
+      },
+      {
+        id: 'high-priority',
+        title: 'High Priority',
+        icon: <Flag className="w-4 h-4" />,
+        shortcut: '⌘H',
+        action: () => {
+          setFilter('high-priority');
+          setOpen(false);
+        },
+        section: 'Views',
+      },
+      {
+        id: 'overdue',
+        title: 'Overdue',
+        icon: <Bell className="w-4 h-4" />,
+        action: () => {
+          setFilter('overdue');
+          setOpen(false);
+        },
+        section: 'Views',
+      },
+      {
+        id: 'clear-completed',
+        title: 'Clear Completed Tasks',
+        icon: <Trash2 className="w-4 h-4" />,
+        action: () => {
+          clearCompleted();
+          setOpen(false);
+        },
+        section: 'Actions',
+      },
+    ],
+    [addTask, setFilter, clearCompleted]
+  );
 
   const filteredCommands = useMemo(() => {
     if (!query.trim()) return commands;
-    return commands.filter(cmd =>
-      cmd.title.toLowerCase().includes(query.toLowerCase()) ||
-      cmd.shortcut?.toLowerCase().includes(query.toLowerCase())
+    return commands.filter(
+      (cmd) =>
+        cmd.title.toLowerCase().includes(query.toLowerCase()) ||
+        cmd.shortcut?.toLowerCase().includes(query.toLowerCase())
     );
   }, [query, commands]);
 
@@ -146,9 +176,27 @@ export function CommandPalette() {
         onClick={(e) => e.stopPropagation()}
       >
         {/* Search Input */}
-        <div style={{ padding: '1rem', borderBottom: '1px solid rgba(0, 0, 0, 0.05)' }}>
-          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <Search className="w-5 h-5" style={{ position: 'absolute', left: '1rem', color: 'rgb(var(--color-text-muted))' }} />
+        <div
+          style={{
+            padding: '1rem',
+            borderBottom: '1px solid rgba(0, 0, 0, 0.05)',
+          }}
+        >
+          <div
+            style={{
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+            }}
+          >
+            <Search
+              className="w-5 h-5"
+              style={{
+                position: 'absolute',
+                left: '1rem',
+                color: 'rgb(var(--color-text-muted))',
+              }}
+            />
             <input
               ref={inputRef}
               type="text"
@@ -186,8 +234,13 @@ export function CommandPalette() {
         <div style={{ overflowY: 'auto', maxHeight: 'calc(70vh - 60px)' }}>
           {filteredCommands.length === 0 ? (
             <div style={{ padding: '2rem', textAlign: 'center' }}>
-              <Search className="w-12 h-12 mx-auto mb-2" style={{ color: 'rgb(var(--color-text-muted))' }} />
-              <p style={{ color: 'rgb(var(--color-text-muted))' }}>No commands found for "{query}"</p>
+              <Search
+                className="w-12 h-12 mx-auto mb-2"
+                style={{ color: 'rgb(var(--color-text-muted))' }}
+              />
+              <p style={{ color: 'rgb(var(--color-text-muted))' }}>
+                No commands found for "{query}"
+              </p>
             </div>
           ) : (
             <div>
@@ -208,13 +261,22 @@ export function CommandPalette() {
                     transition: 'background 0.2s ease',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.background = 'rgba(216, 180, 234, 0.2)';
+                    e.currentTarget.style.background =
+                      'rgba(216, 180, 234, 0.2)';
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.background = 'transparent';
                   }}
                 >
-                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1, textAlign: 'left' }}>
+                  <span
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.5rem',
+                      flex: 1,
+                      textAlign: 'left',
+                    }}
+                  >
                     {cmd.icon}
                     {cmd.title}
                   </span>
@@ -243,3 +305,4 @@ export function CommandPalette() {
 }
 
 export default CommandPalette;
+

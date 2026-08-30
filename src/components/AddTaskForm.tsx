@@ -1,66 +1,82 @@
-import React, { useRef } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { useTodoStore } from '../store/store';
 
-// === Apple Design Implementation ===
-const AddTaskForm = () => {
+interface AddTaskFormProps {
+  onAdd?: (task: { title: string }) => void;
+}
+
+const AddTaskForm: React.FC<AddTaskFormProps> = ({ onAdd }) => {
+  const { addTask } = useTodoStore();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
+  const handleAdd = () => {
+    const value = inputRef.current?.value.trim();
+    if (value) {
+      if (onAdd) {
+        onAdd({ title: value });
+      } else {
+        addTask({ title: value });
+      }
+      if (inputRef.current) {
+        inputRef.current.value = '';
+      }
+    }
+  };
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && e.currentTarget.value.trim()) {
-      onAdd?.call(this, { title: e.currentTarget.value.trim() });
-      e.currentTarget.value = '';
+    if (e.key === 'Enter') {
+      handleAdd();
     }
   };
 
   return (
-    <div style={{
-      display: 'flex',
-      gap: '1rem',
-      marginBottom: '1rem',
-      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
-      borderRadius: '12px',
-      background: 'rgba(255, 255, 255, 0.85)',
-      padding: '0.5rem 1rem'
-    }}>
+    <div
+      style={{
+        display: 'flex',
+        gap: '1rem',
+        marginBottom: '1rem',
+        boxShadow: '0 4px 12px rgba(0, 0, 0, 0.1)',
+        borderRadius: '12px',
+        background: 'var(--card-light)',
+        padding: '0.5rem 1rem',
+      }}
+    >
       <input
         ref={inputRef}
         type="text"
         placeholder="Add a task... (Press Enter)"
         onKeyDown={handleKeyDown}
         style={{
+          flex: 1,
           height: '40px',
           fontSize: '14px',
-          border: '1px solid #A855F7',
+          border: '1px solid var(--glass-border)',
           borderRadius: '8px',
           padding: '8px 12px',
           background: 'rgba(255, 255, 255, 0.1)',
-          color: '#1D1D1F',
-          selectionColor: '#A855F7'
+          color: 'rgb(var(--color-text-primary))',
+          outline: 'none',
         }}
       />
 
       <button
-        onClick={() => {
-          const input = inputRef.current;
-          if (input?.value.trim()) {
-            onAdd?.call(this, { title: input.value.trim() });
-            input.value = '';
-          }
-        }}
+        type="button"
+        onClick={handleAdd}
         style={{
-          padding: '0 12px',
+          padding: '0 16px',
           height: '40px',
-          background: '#A855F7',
+          background: 'rgb(var(--color-primary-dark))',
           color: 'white',
           border: 'none',
           borderRadius: '8px',
           cursor: 'pointer',
           transition: 'all 0.2s ease',
-          boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)'
+          boxShadow: '0 2px 4px rgba(0, 0, 0, 0.1)',
+          fontWeight: 500,
         }}
       >
         + Add
@@ -69,4 +85,4 @@ const AddTaskForm = () => {
   );
 };
 
-export default AddTaskForm;
+export default AddTaskForm;
