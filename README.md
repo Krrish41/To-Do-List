@@ -1,33 +1,41 @@
-# To-Do List App
+# To-Do List
 
-A simple, clean, and interactive To-Do List web application built with HTML, CSS, and vanilla JavaScript. This project allows users to add new tasks, edit existing tasks, mark them as complete, and delete them. The app also features persistent storage using the browser's Local Storage, so your tasks remain even after you close or refresh the page.
+A to-do list for the browser with due dates, priorities and sorting. There is no account and no server: the tasks are saved in the browser you use.
 
-**Live Demo:** [https://krrish41.github.io/To-Do-List/](https://krrish41.github.io/To-Do-List/)
+Open it: https://krrish41.github.io/To-Do-List/
 
-## Features
+![The list with an overdue task, a task with high priority and a completed one](.github/screenshot.png)
 
-- **Add Tasks**: Easily add new tasks to your list using the input field and "Add" button
-- **Edit Tasks**: Click the pencil icon next to a task to edit its content via a prompt
-- **Mark as Complete**: Click on a task to toggle its completion status. Completed tasks are visually distinguished with a line-through and a checkmark
-- **Delete Tasks**: Remove tasks from the list by clicking the "×" icon that appears next to each task
-- **Persistent Storage**: All tasks are automatically saved to the browser's Local Storage. This means your list is preserved even if you refresh or close the browser window
-- **Empty Input Validation**: The app will alert the user if they try to add an empty task
+## What it can do
 
-## Technologies Used
+- Add, edit, complete and delete tasks. A double click on a task edits it, Escape throws the change away.
+- Give a task a due date. From the day after, it is marked as overdue.
+- Mark a task as high priority.
+- Show all, active, completed, high-priority or overdue tasks.
+- Sort by dragging the handle, with a mouse or a finger, or with the arrow keys while the handle has the focus. Sorting a filtered list leaves the hidden tasks where they are.
+- Delete all completed tasks at once.
+- Open a command palette with Ctrl K (⌘ K on a Mac), pick a command with the arrow keys and Enter.
+- Switch between a light and a dark theme. The first visit follows the setting of your system.
 
-- **HTML5**: Provides the basic structure and content of the web page
-- **CSS3**: Used for all styling, including layout, backgrounds, and custom styles for the list items (checked/unchecked states, edit/delete buttons)
-- **Vanilla JavaScript**: Powers all the application logic, including:
-  - DOM manipulation (adding/editing/deleting tasks)
-  - Event handling (clicks for adding, completing, editing, and deleting)
-  - Interacting with the Web Storage API (localStorage) to save and retrieve tasks
+## Run it
 
-## How to Use
+You need Node.js 24.
 
-1. **Clone or Download**: Clone this repository or download the ZIP file containing `index.html`, `styles.css`, `script.js`, and the `images` folder
+```bash
+git clone https://github.com/Krrish41/To-Do-List.git
+cd To-Do-List
+npm install
+npm run dev
+```
 
-2. **Ensure Image Paths**: Make sure the `images` folder (containing `checked.png`, `unchecked.png`, `webIco.png`, and `edit.png`) is in the same directory as the HTML, CSS, and JS files, as the CSS, HTML, and JS files reference them
+Then open http://localhost:5173/To-Do-List/.
 
-3. **Open in Browser**: Simply open the `index.html` file in any modern web browser (like Google Chrome, Firefox, Safari, or Edge)
+`npm test` runs the tests for dates, filters and sorting. `npm run build` checks the types and writes the page to `dist/`. Every push to `main` is tested, built and published by GitHub Actions.
 
-That's it! You can now start managing your tasks.
+It is written in TypeScript with React, Zustand for the state and Framer Motion for dragging. The rules of the list are in `src/store/tasks.ts`.
+
+## Limits
+
+- The tasks exist only in one browser. Clearing its site data deletes them, and there is no export.
+- There is no undo for deleting.
+- Nothing reminds you of a due date.
