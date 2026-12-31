@@ -39,3 +39,7 @@ It is written in TypeScript with React, Zustand for the state and Framer Motion 
 - The tasks exist only in one browser. Clearing its site data deletes them, and there is no export.
 - There is no undo for deleting.
 - Nothing reminds you of a due date.
+
+## License
+
+My code is under the [MIT License](LICENSE).
