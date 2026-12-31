@@ -1,300 +1,123 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Check, Edit2, Trash2, GripVertical } from 'lucide-react';
-import type { Task } from '../store/store';
+import { useRef, useState } from 'react';
+import type { KeyboardEvent } from 'react';
+import { Reorder, useDragControls } from 'framer-motion';
+import { Check, Edit2, GripVertical, Trash2 } from 'lucide-react';
+import { isOverdue } from '../store/tasks';
+import type { Task } from '../store/tasks';
 
 interface TaskItemProps {
   task: Task;
-  index?: number;
-  onToggle: (id: string) => void;
-  onDelete: (id: string) => void;
-  onEdit?: (id: string, newTitle: string) => void;
-  onDragStart?: (e: React.DragEvent, index: number) => void;
-  onDragOver?: (e: React.DragEvent, index: number) => void;
-  onDrop?: (e: React.DragEvent, index: number) => void;
+  today: string;
+  onToggle: () => void;
+  onDelete: () => void;
+  onEdit: (title: string) => void;
+  onShift: (step: -1 | 1) => void;
 }
 
-const TaskItem: React.FC<TaskItemProps> = ({
-  task,
-  index = 0,
-  onToggle,
-  onDelete,
-  onEdit,
-  onDragStart,
-  onDragOver,
-  onDrop,
-}) => {
+function formatDay(day: string, today: string): string {
+  return new Date(`${day.slice(0, 10)}T00:00`).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: day.slice(0, 4) === today.slice(0, 4) ? undefined : 'numeric',
+  });
+}
+
+function TaskItem({ task, today, onToggle, onDelete, onEdit, onShift }: TaskItemProps) {
   const [isEditing, setIsEditing] = useState(false);
-  const [editTitle, setEditTitle] = useState(task.title);
-  const [isHovered, setIsHovered] = useState(false);
-  const editInputRef = useRef<HTMLInputElement>(null);
+  const cancelled = useRef(false);
+  const dragControls = useDragControls();
 
-  useEffect(() => {
-    setEditTitle(task.title);
-  }, [task.title]);
-
-  useEffect(() => {
-    if (isEditing) {
-      editInputRef.current?.focus();
-      editInputRef.current?.select();
-    }
-  }, [isEditing]);
-
-  const handleSaveEdit = () => {
-    const trimmed = editTitle.trim();
-    if (trimmed && trimmed !== task.title) {
-      onEdit?.(task.id, trimmed);
-    } else {
-      setEditTitle(task.title);
-    }
-    setIsEditing(false);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      handleSaveEdit();
-    } else if (e.key === 'Escape') {
-      setEditTitle(task.title);
-      setIsEditing(false);
-    }
+  const shiftWithArrowKeys = (event: KeyboardEvent) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    onShift(event.key === 'ArrowUp' ? -1 : 1);
   };
 
   return (
-    <div
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onDragOver={(e) => onDragOver?.(e, index)}
-      onDrop={(e) => onDrop?.(e, index)}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '0.625rem',
-        padding: '0.875rem 1rem',
-        background: 'var(--card-light)',
-        backdropFilter: 'blur(12px)',
-        border: '1px solid var(--glass-border)',
-        borderRadius: '12px',
-        transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-        boxShadow: isHovered ? '0 4px 20px rgba(0, 0, 0, 0.06)' : 'none',
-      }}
+    <Reorder.Item
+      value={task.id}
+      dragListener={false}
+      dragControls={dragControls}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      className={`task panel${task.completed ? ' task--completed' : ''}`}
     >
-      {/* Drag Handle */}
-      {onDragStart && (
-        <div
-          draggable
-          onDragStart={(e) => onDragStart(e, index)}
-          style={{
-            cursor: 'grab',
-            display: 'flex',
-            alignItems: 'center',
-            color: 'rgb(var(--color-text-muted))',
-            opacity: isHovered ? 0.8 : 0.3,
-            transition: 'opacity 0.2s ease',
-          }}
-          title="Drag to reorder"
-        >
-          <GripVertical size={16} />
-        </div>
-      )}
-
-      {/* Checkbox */}
       <button
         type="button"
-        onClick={() => onToggle(task.id)}
-        onMouseEnter={(e) => {
-          if (!task.completed) {
-            e.currentTarget.style.borderColor = 'rgb(var(--color-primary))';
-            e.currentTarget.style.background = 'rgba(var(--color-primary), 0.1)';
-          }
-        }}
-        onMouseLeave={(e) => {
-          if (!task.completed) {
-            e.currentTarget.style.borderColor = 'var(--glass-border)';
-            e.currentTarget.style.background = 'transparent';
-          }
-        }}
-        style={{
-          width: '26px',
-          height: '26px',
-          borderRadius: '50%',
-          border: task.completed ? '2px solid transparent' : '2px solid var(--glass-border)',
-          background: task.completed ? 'rgb(var(--color-primary-dark))' : 'transparent',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
-          flexShrink: 0,
-        }}
-        aria-label={task.completed ? 'Mark task incomplete' : 'Mark task complete'}
+        className="small-button drag-handle"
+        onPointerDown={(event) => dragControls.start(event)}
+        onKeyDown={shiftWithArrowKeys}
+        aria-label={`Move ${task.title}, use the arrow keys up and down`}
+        title="Drag, or use the arrow keys up and down"
       >
-        <div
-          style={{
-            transform: task.completed ? 'scale(1)' : 'scale(0)',
-            opacity: task.completed ? 1 : 0,
-            transition: 'all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1)',
-            display: 'flex',
-          }}
-        >
-          <Check size={15} color="white" strokeWidth={3} />
-        </div>
+        <GripVertical size={16} />
       </button>
 
-      {/* Task Content / Edit Input */}
+      <button
+        type="button"
+        className="checkbox"
+        role="checkbox"
+        aria-checked={task.completed}
+        aria-label={task.title}
+        onClick={onToggle}
+      >
+        <Check size={15} strokeWidth={3} />
+      </button>
+
       {isEditing ? (
         <input
-          ref={editInputRef}
-          type="text"
-          value={editTitle}
-          onChange={(e) => setEditTitle(e.target.value)}
-          onBlur={handleSaveEdit}
-          onKeyDown={handleKeyDown}
-          style={{
-            flex: 1,
-            padding: '0.375rem 0.625rem',
-            fontSize: '1rem',
-            borderRadius: '8px',
-            border: '2px solid rgb(var(--color-primary-dark))',
-            background: 'var(--card-light)',
-            color: 'rgb(var(--color-text-primary))',
-            outline: 'none',
+          autoFocus
+          className="field field--edit"
+          defaultValue={task.title}
+          aria-label="Task"
+          onFocus={(event) => event.target.select()}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') cancelled.current = true;
+            if (event.key === 'Escape' || event.key === 'Enter') event.currentTarget.blur();
+          }}
+          onBlur={(event) => {
+            if (!cancelled.current) onEdit(event.target.value);
+            cancelled.current = false;
+            setIsEditing(false);
           }}
         />
       ) : (
-        <span
-          onDoubleClick={() => setIsEditing(true)}
-          style={{
-            flex: 1,
-            display: 'flex',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '0.5rem',
-            color: task.completed ? 'rgb(var(--color-text-muted))' : 'rgb(var(--color-text-primary))',
-            fontWeight: task.completed ? 400 : 500,
-            fontSize: '1rem',
-            cursor: 'pointer',
-            userSelect: 'none',
-            transition: 'all 0.2s ease',
-          }}
-          title="Click to toggle, double-click to edit"
-          onClick={() => onToggle(task.id)}
-        >
-          <span style={{ position: 'relative', display: 'inline-block' }}>
-            {task.title}
-            <span
-              style={{
-                position: 'absolute',
-                left: 0,
-                top: '50%',
-                height: '2px',
-                background: 'currentColor',
-                width: task.completed ? '100%' : '0%',
-                transition: 'width 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
-                opacity: task.completed ? 0.6 : 0,
-              }}
-            />
-          </span>
-
-          {task.priority === 'high' && (
-            <span
-              style={{
-                fontSize: '0.65rem',
-                padding: '2px 6px',
-                background: 'rgba(239, 68, 68, 0.12)',
-                color: '#ef4444',
-                borderRadius: '6px',
-                fontWeight: 600,
-              }}
-            >
-              High Priority
+        <div className="task-text" onDoubleClick={() => setIsEditing(true)}>
+          <span className="task-title">{task.title}</span>
+          {task.priority === 'high' && <span className="badge badge--high">High priority</span>}
+          {task.dueDate && (
+            <span className={isOverdue(task, today) ? 'badge badge--overdue' : 'due-date'}>
+              {isOverdue(task, today) ? 'Overdue, ' : 'Due '}
+              {formatDay(task.dueDate, today)}
             </span>
           )}
-
-          {task.dueDate && new Date(task.dueDate) < new Date() && (
-            <span
-              style={{
-                fontSize: '0.65rem',
-                padding: '2px 6px',
-                background: 'rgba(249, 115, 22, 0.12)',
-                color: '#f97316',
-                borderRadius: '6px',
-                fontWeight: 600,
-              }}
-            >
-              Overdue
-            </span>
-          )}
-        </span>
+        </div>
       )}
 
-      {/* Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-        {/* Edit Button */}
+      {!isEditing && (
         <button
           type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            if (isEditing) {
-              handleSaveEdit();
-            } else {
-              setIsEditing(true);
-            }
-          }}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'rgb(var(--color-text-muted))',
-            cursor: 'pointer',
-            padding: '0.375rem',
-            borderRadius: '6px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: isHovered || isEditing ? 0.9 : 0.4,
-            transition: 'all 0.2s ease',
-          }}
-          title={isEditing ? 'Save' : 'Edit task'}
-          aria-label="Edit task"
+          className="small-button"
+          onClick={() => setIsEditing(true)}
+          aria-label={`Edit ${task.title}`}
+          title="Edit"
         >
           <Edit2 size={15} />
         </button>
-
-        {/* Delete Button */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete(task.id);
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.color = '#ef4444';
-            e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.color = 'rgb(var(--color-text-muted))';
-            e.currentTarget.style.background = 'transparent';
-          }}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'rgb(var(--color-text-muted))',
-            cursor: 'pointer',
-            padding: '0.375rem',
-            borderRadius: '6px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            opacity: isHovered ? 0.9 : 0.4,
-            transition: 'all 0.2s ease',
-          }}
-          title="Delete task"
-          aria-label="Delete task"
-        >
-          <Trash2 size={15} />
-        </button>
-      </div>
-    </div>
+      )}
+      <button
+        type="button"
+        className="small-button danger-button"
+        onClick={onDelete}
+        aria-label={`Delete ${task.title}`}
+        title="Delete"
+      >
+        <Trash2 size={15} />
+      </button>
+    </Reorder.Item>
   );
-};
+}
 
 export default TaskItem;
-
