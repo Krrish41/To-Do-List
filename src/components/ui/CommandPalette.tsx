@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useImperativeHandle, useRef, useState } from 'react';
+import type { KeyboardEvent, ReactNode, Ref } from 'react';
 import { Bell, Check, CheckCheck, Flag, Folder, Plus, Search, Trash2 } from 'lucide-react';
 import type { Filter } from '../../store/tasks';
 
@@ -9,23 +9,32 @@ interface Command {
   run: () => void;
 }
 
+export interface PaletteHandle {
+  open: () => void;
+}
+
 interface CommandPaletteProps {
-  onClose: () => void;
+  ref: Ref<PaletteHandle>;
   onNewTask: () => void;
   onShow: (filter: Filter) => void;
   onClear: () => void;
 }
 
-function CommandPalette({ onClose, onNewTask, onShow, onClear }: CommandPaletteProps) {
+function CommandPalette({ ref, onNewTask, onShow, onClear }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
 
-  // A modal dialog keeps the focus inside and gives it back when it closes.
-  // Opened before the next paint, so that the first letters typed aren't lost.
-  useLayoutEffect(() => {
-    if (!dialog.current?.open) dialog.current?.showModal();
-  }, []);
+  // A modal dialog keeps the focus inside and gives it back when it closes. Only the dialog knows
+  // whether it is open: a copy in React would be late, and Ctrl+K right after Escape would be lost.
+  useImperativeHandle(ref, () => ({
+    open() {
+      if (dialog.current?.open) return;
+      setQuery('');
+      setSelected(0);
+      dialog.current?.showModal();
+    },
+  }));
 
   const commands: Command[] = [
     { title: 'New task', icon: <Plus size={20} />, run: onNewTask },
@@ -60,13 +69,11 @@ function CommandPalette({ onClose, onNewTask, onShow, onClear }: CommandPaletteP
       ref={dialog}
       className="palette"
       aria-label="Commands"
-      onClose={onClose}
       onClick={(event) => event.target === event.currentTarget && dialog.current?.close()}
     >
       <div className="palette-search">
         <Search size={20} />
         <input
-          autoFocus
           value={query}
           onChange={(event) => {
             setQuery(event.target.value);

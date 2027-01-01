@@ -13,6 +13,7 @@ import TaskItem from './components/TaskItem';
 import type { Leaving } from './components/TaskItem';
 import ThemeToggle from './components/ui/ThemeToggle';
 import CommandPalette from './components/ui/CommandPalette';
+import type { PaletteHandle } from './components/ui/CommandPalette';
 import PaperHeap from './heap/PaperHeap';
 import type { HeapHandle } from './heap/PaperHeap';
 
@@ -38,16 +39,16 @@ function App() {
   const [title, setTitle] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [highPriority, setHighPriority] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
   const [leaving, setLeaving] = useState<Leaving>({ how: 'at once' });
   const titleInput = useRef<HTMLInputElement>(null);
   const heap = useRef<HeapHandle>(null);
+  const palette = useRef<PaletteHandle>(null);
 
   useEffect(() => {
     const openPalette = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setPaletteOpen(true);
+        palette.current?.open();
       }
     };
     window.addEventListener('keydown', openPalette);
@@ -108,18 +109,16 @@ function App() {
       <Mat />
       <PaperHeap ref={heap} finished={tasks.filter((task) => task.completed).map((task) => task.priority === 'high')} />
 
-      {paletteOpen && (
-        <CommandPalette
-          onClose={() => setPaletteOpen(false)}
-          onNewTask={() => titleInput.current?.focus()}
-          onShow={showOnly}
-          onClear={clear}
-        />
-      )}
+      <CommandPalette
+        ref={palette}
+        onNewTask={() => titleInput.current?.focus()}
+        onShow={showOnly}
+        onClear={clear}
+      />
 
       <header>
         <h1>To-Do List</h1>
-        <button type="button" className="round-button" onClick={() => setPaletteOpen(true)} aria-label="Commands">
+        <button type="button" className="round-button" onClick={() => palette.current?.open()} aria-label="Commands">
           <Search size={20} />
         </button>
         <ThemeToggle />
