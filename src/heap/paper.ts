@@ -34,7 +34,7 @@ void main() {
 
 const FRAGMENT = `#version 300 es
 precision highp float;
-const int SIDES = 26;
+const int SIDES = 34;
 in vec4 vTurned;
 in float vSeed;
 in float vYellow;
@@ -88,19 +88,25 @@ void main() {
     else if (at > into) { before = into; into = at; side = n; }
     else before = max(before, at);
   }
-  float cover = smoothstep(0.0, 0.10, out_ - into);
-  if (cover <= 0.0) discard;
-
+  if (out_ < into) discard;
   vec3 on = from + ray * into;
-  // Long folds across the sides, each bent by the next one
-  vec4 folds = pieces(on * vec3(3.4, 1.5, 2.2) + shift);
-  vec4 small = pieces(on.zxy * vec3(5.0, 2.4, 3.6) + folds.xyz * 0.5 + shift);
-  vec3 normal = turn(vTurned, normalize(side + folds.xyz * 0.55 + small.xyz * 0.3));
+  // Three layers of creases, each finer than the one before and bent by it
+  vec4 folds = pieces(on * vec3(3.4, 1.7, 2.4) + shift);
+  vec4 small = pieces(on.zxy * vec3(6.5, 3.2, 4.6) + folds.xyz * 0.45 + shift);
+  // Loose corners of the sheet make the outline uneven.
+  float cover = smoothstep(0.0, 0.10, out_ - into - 0.38 * max(0.0, folds.y) - 0.1 * max(0.0, small.y));
+  if (cover <= 0.0) discard;
+  vec4 fine = pieces(on.yzx * vec3(12.0, 6.0, 8.5) + small.xyz * 0.35 + shift);
+  vec3 normal = turn(vTurned, normalize(side * 0.55 + on * 0.45 + folds.xyz * 0.75 + small.xyz * 0.4 + fine.xyz * 0.14));
   float light = dot(normal, normalize(vec3(-0.5, 0.7, 0.5)));
   // Paper lets light through, so its dark sides stay bright.
-  float shade = 0.70 + 0.34 * smoothstep(-0.6, 0.75, light);
-  shade += 0.05 * smoothstep(0.06, 0.0, into - before) + 0.04 * smoothstep(0.05, 0.0, folds.w);
-  shade *= 0.80 + 0.20 * smoothstep(-0.95, 0.1, p.y);
+  float shade = 0.66 + 0.37 * smoothstep(-0.7, 0.8, light);
+  // A sharp bright ridge with a soft dark fold beside it
+  shade += 0.07 * smoothstep(0.045, 0.0, folds.w) + 0.06 * smoothstep(0.05, 0.0, small.w);
+  shade -= 0.09 * smoothstep(0.24, 0.05, folds.w) * (0.5 + 0.5 * small.x) + 0.05 * smoothstep(0.2, 0.04, small.w);
+  // Thin at the edge, so the light shines through
+  shade += 0.10 * smoothstep(0.7, 0.05, out_ - into);
+  shade *= 0.84 + 0.16 * smoothstep(-0.95, 0.1, p.y);
 
   // What is left of the line that crossed the task out
   float line = abs(dot(on, normalize(hash(shift) - 0.5)) - 0.15 + 0.06 * folds.x);
