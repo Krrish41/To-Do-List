@@ -639,21 +639,27 @@ main {
   border-radius: 6px;
 }
 
-/* On the colour of the mat, so that it can be read in front of the heap */
+/* An outline in the colour of the mat: one sees it only in front of the heap, and there the line stays readable. */
 footer {
-  width: fit-content;
-  padding: 0 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
   font-size: 1rem;
   color: var(--on-mat-soft);
-  background: var(--mat);
-  border-radius: 22px;
+  text-shadow: 4px 0 2px var(--mat), -4px 0 2px var(--mat), 0 4px 2px var(--mat), 0 -4px 2px var(--mat),
+    3px 3px 2px var(--mat), -3px 3px 2px var(--mat), 3px -3px 2px var(--mat), -3px -3px 2px var(--mat),
+    0 0 2px var(--mat), 0 0 2px var(--mat);
 }
 
 footer a {
-  display: inline-block;
   padding: 0.5rem 0;
   color: inherit;
-  text-underline-offset: 3px;
+  text-decoration: none;
+}
+
+footer a:hover {
+  color: var(--on-mat);
 }
 
 .palette {
@@ -714,8 +720,10 @@ footer a {
     display: none;
   }
 
+  /* Room for a full heap below the last line */
   main {
     display: block;
+    padding-bottom: 25vh;
   }
 
   header {

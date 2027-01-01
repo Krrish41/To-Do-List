@@ -193,7 +193,8 @@ function App() {
           {visibleTasks.length === 0 && <p className="empty">{EMPTY_TEXT[filter]}</p>}
 
           <footer>
-            Your tasks stay in this browser. <a href="https://github.com/Krrish41/To-Do-List">Code on GitHub</a>
+            <span>Your tasks stay in this browser.</span>
+            <a href="https://github.com/Krrish41/To-Do-List">Code on GitHub</a>
           </footer>
         </section>
       </main>
