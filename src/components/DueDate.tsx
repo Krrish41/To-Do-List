@@ -121,13 +121,13 @@ function DueDate({ value, today, onChange }: DueDateProps) {
             <button type="button" onClick={() => choose(nextMonday(today))}>Next Monday</button>
           </div>
           <div className="calendar-head">
-            <button type="button" onClick={() => setDay(addMonths(day, -1))} aria-label="Month before">
+            <button type="button" onClick={() => setDay(addMonths(day, -1))} aria-label="Previous month">
               <ChevronLeft size={20} />
             </button>
             <strong id={titleId} aria-live="polite">
               {say(day, { month: 'long', year: 'numeric' })}
             </strong>
-            <button type="button" onClick={() => setDay(addMonths(day, 1))} aria-label="Month after">
+            <button type="button" onClick={() => setDay(addMonths(day, 1))} aria-label="Next month">
               <ChevronRight size={20} />
             </button>
           </div>
