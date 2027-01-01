@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { reorderTasks } from './tasks';
+import { getFirstTasks, reorderTasks } from './tasks';
 import type { Filter, NewTask, Task } from './tasks';
 
 interface TodoStore {
@@ -18,8 +18,8 @@ interface TodoStore {
 export const useTodoStore = create<TodoStore>()(
   persist(
     (set) => ({
-      tasks: [],
-      filter: 'all',
+      tasks: getFirstTasks(new Date()),
+      filter: 'active',
 
       addTask: ({ title, highPriority, dueDate }) => {
         const trimmed = title.trim();

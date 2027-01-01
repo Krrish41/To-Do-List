@@ -25,7 +25,7 @@ function ThemeToggle() {
   return (
     <button
       type="button"
-      className="icon-button panel"
+      className="round-button"
       onClick={switchTheme}
       aria-label={`Switch to ${otherTheme} mode`}
       title={`Switch to ${otherTheme} mode`}

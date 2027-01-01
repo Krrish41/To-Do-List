@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Bell, Check, CheckCheck, Flag, Folder, Plus, Search, Trash2 } from 'lucide-react';
-import { useTodoStore } from '../../store/store';
+import type { Filter } from '../../store/tasks';
 
 interface Command {
   title: string;
@@ -12,10 +12,11 @@ interface Command {
 interface CommandPaletteProps {
   onClose: () => void;
   onNewTask: () => void;
+  onShow: (filter: Filter) => void;
+  onClear: () => void;
 }
 
-function CommandPalette({ onClose, onNewTask }: CommandPaletteProps) {
-  const { setFilter, clearCompleted } = useTodoStore();
+function CommandPalette({ onClose, onNewTask, onShow, onClear }: CommandPaletteProps) {
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -27,13 +28,13 @@ function CommandPalette({ onClose, onNewTask }: CommandPaletteProps) {
   }, []);
 
   const commands: Command[] = [
-    { title: 'New task', icon: <Plus size={16} />, run: onNewTask },
-    { title: 'All tasks', icon: <Folder size={16} />, run: () => setFilter('all') },
-    { title: 'Active tasks', icon: <Check size={16} />, run: () => setFilter('active') },
-    { title: 'Completed tasks', icon: <CheckCheck size={16} />, run: () => setFilter('completed') },
-    { title: 'High priority', icon: <Flag size={16} />, run: () => setFilter('high-priority') },
-    { title: 'Overdue', icon: <Bell size={16} />, run: () => setFilter('overdue') },
-    { title: 'Clear completed tasks', icon: <Trash2 size={16} />, run: clearCompleted },
+    { title: 'New task', icon: <Plus size={20} />, run: onNewTask },
+    { title: 'All tasks', icon: <Folder size={20} />, run: () => onShow('all') },
+    { title: 'Open tasks', icon: <Check size={20} />, run: () => onShow('active') },
+    { title: 'Finished tasks', icon: <CheckCheck size={20} />, run: () => onShow('completed') },
+    { title: 'High priority', icon: <Flag size={20} />, run: () => onShow('high-priority') },
+    { title: 'Overdue', icon: <Bell size={20} />, run: () => onShow('overdue') },
+    { title: 'Clear finished tasks', icon: <Trash2 size={20} />, run: onClear },
   ];
   const matches = commands.filter((command) => command.title.toLowerCase().includes(query.trim().toLowerCase()));
 
@@ -58,7 +59,7 @@ function CommandPalette({ onClose, onNewTask }: CommandPaletteProps) {
     <dialog
       ref={dialog}
       className="palette"
-      aria-label="Command palette"
+      aria-label="Commands"
       onClose={onClose}
       onClick={(event) => event.target === event.currentTarget && dialog.current?.close()}
     >
@@ -75,7 +76,6 @@ function CommandPalette({ onClose, onNewTask }: CommandPaletteProps) {
           placeholder="Search commands..."
           aria-label="Search commands"
         />
-        <kbd>Esc</kbd>
       </div>
       {matches.length === 0 && <p>No command matches "{query}".</p>}
       {matches.map((command, index) => (

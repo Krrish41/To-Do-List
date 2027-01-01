@@ -12,8 +12,25 @@ export type Task = {
 
 export type NewTask = { title: string; highPriority?: boolean; dueDate?: string };
 
-export const FILTERS = ['all', 'active', 'completed', 'high-priority', 'overdue'] as const;
+export const FILTERS = ['active', 'completed', 'all', 'high-priority', 'overdue'] as const;
 export type Filter = (typeof FILTERS)[number];
+
+/** Three strips that show a new visitor what can be done with them. */
+export function getFirstTasks(now: Date): Task[] {
+  const make = (title: string, changes: Partial<Task> = {}): Task => ({
+    id: crypto.randomUUID(),
+    title,
+    completed: false,
+    priority: 'medium',
+    createdAt: now.toISOString(),
+    ...changes,
+  });
+  return [
+    make('Tick this one off'),
+    make('Drag this one to the top', { priority: 'high' }),
+    make('Write one of your own', { dueDate: toDay(now) }),
+  ];
+}
 
 /** The calendar day where the user is, not in UTC. */
 export function toDay(date: Date): string {
